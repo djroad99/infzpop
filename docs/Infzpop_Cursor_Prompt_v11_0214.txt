@@ -1,0 +1,135 @@
+PRIORITY RULE:
+Infzpop_Spec_v11_0214.json > Infzpop_Cursor_Prompt_v11_0214.txt > Infzpop_Cursor_Pack_v11_0214.md > (Playbook)
+
+FILE ROLES:
+- Spec(JSON)=SSOT, Prompt(TXT)=Implementation, Pack(MD)=UX reference, Playbook=Strategy reference only.
+
+You are a senior full-stack engineer. Build an MVP for 'Infzpop' (B2B influencer analytics/paywall tool).
+
+TECH:
+- Next.js 14 App Router
+- Tailwind + shadcn/ui
+- Supabase (Auth + DB + RLS)
+- Vercel deploy
+- Billing: Creem (NOT Stripe)
+
+REQUIREMENTS (MVP):
+1) IA screens: Home / Search / Explore / Lists. Mass Scan is optional but scaffold routes/components.
+2) Paywall:
+   - Guest: 3 searches/day, charts blurred
+   - Free: 10 searches/day, partial growth trend visible, max 3 folders
+   - Pro: unlimited + Mass Scan + PDF report + outreach email extraction
+   - Quota resets daily; tune quota to hit "value moment" just before paywall.
+3) Data layer:
+   - Use InfluencerCache (24h TTL) to avoid repeated scraping cost.
+   - Stub external scraping with mock adapter functions.
+4) Billing (Creem):
+   - Server route: app/api/webhook/creem/route.ts using @creem_io/nextjs Webhook helper
+   - Verify signature via 'creem-signature' (HMAC-SHA256) with CREEM_WEBHOOK_SECRET
+   - Use onGrantAccess / onRevokeAccess to flip user.plan_level and plan_expires_at
+   - Checkout creation via POST https://test-api.creem.io/v1/checkouts (test) or https://api.creem.io/v1/checkouts (prod)
+   - Pass metadata.referenceId = supabase user id
+   - After purchase, success_url redirects with query params; DO NOT trust success_url for entitlements; use webhook as source of truth.
+5) DB tables:
+   - User(id, email, plan_level, plan_expires_at, search_quota_daily, quota_reset_at, creem_customer_id, creem_subscription_id)
+   - InfluencerCache(username, profile_data_json, last_updated_at)
+   - CampaignList(user_id, list_name, influencer_ids_array)
+   - PaymentTransaction(optional)
+
+ENV VARS:
+- NEXT_PUBLIC_BASE_URL
+- SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+- CREEM_API_KEY
+- CREEM_WEBHOOK_SECRET
+- CREEM_ENV = 'test' | 'prod'
+- CREEM_PRODUCT_PRO_ID (and optional add-on product ids)
+
+DELIVER:
+- File/folder structure
+- Minimal UI components (AnalysisBlur, MassUploadZone)
+- RLS policies notes
+- Webhook handler with idempotency and safe updates
+
+Monetization (v7 Pro-only MVP):
+- ONLY 1 SKU: Pro monthly subscription at $14.99/month (Creem recurring product).
+- Enforce hard limits (env-configurable):
+  - 100 detail unlocks per month
+  - 30 CSV exports per month
+  - 10 lists, 100 items per list
+- - Cancellation policy: cancel_at_period_end. Keep access until currentPeriodEnd; store plan_expires_at.
+- Explicitly DO NOT implement in MVP: mass scan, credits/add-ons, seats/teams, annual plan, PDF/white-label, “unlimited” claims.
+
+Creem setup (v7):
+- Create ONE recurring product in Creem: Infzpop Pro (Monthly Subscription) price $14.99.
+- Use @creem_io/nextjs adapter to set up Checkout + Webhook routes.
+- On webhook grant access:
+  - set user.plan_level='Pro'
+  - set user.plan_expires_at=currentPeriodEnd
+- On revoke access:
+  - set user.plan_level='Free'
+
+
+Monetization (v8 price update):
+- Pro monthly subscription price: $14.99/month.
+- Default safety limits for low-price MVP (env-configurable):
+  - 100 detail unlocks/month
+  - 30 CSV exports/month
+  - 10 lists, 100 items/list
+
+
+
+Access Control (v9):
+- Guest: can view landing/ranking/profile snapshot. Clicking "More details" opens auth modal.
+- Member (free): can expand full details. Export buttons are locked; clicking opens subscribe modal.
+- Pro: can export CSV/PDF. Enforce quotas: CSV 30/mo, PDF 10/mo (ENV).
+
+Export (v9):
+- API: GET /api/export/profile/[profileId]?format=csv|pdf
+- CSV columns_v1 (12 cols) fixed order.
+- PDF is rich: avatar + top posts thumbnails grid + KPI cards + disclaimer.
+- Cache images to Supabase Storage on first view to avoid CORS; PDF uses cached URLs.
+- Remove Trial logic completely. Remove Notion export completely.
+
+UI Flow (v9):
+- /ranking table -> row click -> /p/[id]
+- /p/[id] has accordion/tab for details, and Export buttons at the bottom.
+- Member export click -> subscribe modal -> Creem Checkout for Pro ($14.99/mo)
+
+
+
+Pro-only Blur Unlock (v10):
+- Member can expand base details (accordion/tab) with no counters.
+- Add an "Advanced Insights" section that is **blurred/locked for Member** and fully visible for Pro.
+- Locked items (blur for Member): quality score pack, category benchmarks, risk breakdown, sponsored density estimate, 30/90d trend panel, fit explanations, lookalikes, campaign guidance.
+- Clicking any locked card or the "Unlock Pro" button opens subscribe modal -> Creem checkout.
+
+PDF Generation (A, server-side) (v10):
+- Use Next.js Route Handler (Node runtime) to generate PDFs on the server.
+- Generator: @react-pdf/renderer with a fixed rich template (2-3 pages) + cached images from Supabase Storage.
+- Endpoint: GET /api/export/profile/[profileId]?format=pdf -> application/pdf
+- Cache images to Supabase Storage on first view to avoid CORS; PDF uses cached URLs.
+
+Remove Trial logic entirely. Notion export remains excluded.
+
+
+
+Brand Insight module (v11):
+- Add routes:
+  - /brands (brand ranking table)
+  - /b/[id] (brand profile: snapshot + details accordion/tab + Advanced Insights + Export)
+- Landing /: add "Brand Insight" section with:
+  - Brand Ranking Top N + Rising Brands Top N
+  - "More" -> /brands
+
+Access control (brand):
+- Guest: can view /brands (Top N / limited load), can view brand snapshot, cannot expand details (auth modal).
+- Member: can expand base brand details, Advanced Insights blurred/locked, Export locked (subscribe modal).
+- Pro: Advanced Insights unlocked, Export CSV/PDF enabled.
+
+Brand extraction MVP-lite:
+- Extract brand mentions using caption @mentions + #hashtags mapped via Brand Dictionary table.
+- No heavy NLP in MVP.
+
+Brand export (server-side):
+- API: GET /api/export/brand/[brandId]?format=csv|pdf
+- PDF generator: @react-pdf/renderer on server route handler (Node runtime), use cached images from Supabase Storage when available.

@@ -1,0 +1,601 @@
+{
+  "service": {
+    "name": "Infzpop",
+    "category": "b2b_micro_saas",
+    "one_liner": "B2B influencer verification tool: ER, Fit, Growth/Risk; candidate lists; exports (TBD).",
+    "outputs_tbd": [
+      "in_app_dashboard",
+      "shareable_snapshot_link",
+      "csv_export_optional",
+      "pdf_report_optional",
+      "outreach_email_template"
+    ]
+  },
+  "decisions": {
+    "target_user_b2b": true,
+    "hard_kpi_targets_fixed": false,
+    "layout_3_column": true,
+    "core_routes_fixed": [
+      "home",
+      "search",
+      "explore",
+      "lists"
+    ],
+    "optional_routes_tbd": [
+      "mass_scan",
+      "settings_billing"
+    ],
+    "quota_needs_tuning": true,
+    "stripe_removed": true,
+    "payment_provider": {
+      "name": "creem",
+      "integration_status": "docs_received_needs_keys_and_products"
+    },
+    "mass_scan_safety": "tbd_recommended_defaults",
+    "solo_dev_fast_mvp": true,
+    "monetization_mode": "pro_only_single_sku_export_gated",
+    "sku_count": 1,
+    "trial_enabled": false,
+    "membership_states": [
+      "guest",
+      "member",
+      "pro"
+    ],
+    "export_formats": [
+      "csv",
+      "pdf_rich"
+    ],
+    "notion_export": false,
+    "pro_only_blur_unlock": true,
+    "pdf_generation_mode": "server",
+    "pdf_generator": "@react-pdf/renderer",
+    "brand_insight_enabled": true,
+    "brand_module_routes_enabled": true,
+    "brand_data_mvp_lite": "caption_mentions_and_hashtag_dictionary_only"
+  },
+  "measurement_framework": {
+    "activation": "first_search_reaches_decision",
+    "value_moment_events": [
+      "blur_click",
+      "export_attempt",
+      "upgrade_click"
+    ],
+    "conversion": [
+      "payment_start",
+      "payment_success"
+    ],
+    "retention": [
+      "return_visit_7d",
+      "repeat_search_7d",
+      "list_reuse"
+    ]
+  },
+  "information_architecture": {
+    "layout": "instagram_web_style_3_column",
+    "routes_core": [
+      {
+        "id": "home",
+        "label": "Home",
+        "desc": "Category ranking feed"
+      },
+      {
+        "id": "search",
+        "label": "Search",
+        "desc": "Single influencer analysis by ID/URL"
+      },
+      {
+        "id": "explore",
+        "label": "Explore",
+        "desc": "Recommended influencers by category"
+      },
+      {
+        "id": "lists",
+        "label": "Lists",
+        "desc": "Saved candidate folders"
+      }
+    ],
+    "routes_optional_tbd": [
+      {
+        "id": "mass_scan",
+        "label": "Mass Scan",
+        "desc": "Bulk CSV analysis (paid candidate)"
+      },
+      {
+        "id": "settings_billing",
+        "label": "Settings/Billing",
+        "desc": "Plan/payment/account (implementation needed, IA not fixed)"
+      }
+    ],
+    "right_sidebar": [
+      "quota_status",
+      "recent_searches_3",
+      "conversion_banners"
+    ]
+  },
+  "paywall_quota": {
+    "layering": {
+      "L0": "snapshot",
+      "L1": "detail",
+      "L2": "export"
+    },
+    "starting_recommendations": {
+      "guest": {
+        "snapshot_per_day": 3,
+        "detail_preview_unlocks_per_day": 1
+      },
+      "free": {
+        "snapshot_per_day": 10,
+        "detail_unlocks_per_day": 3,
+        "lists_limit": 3
+      },
+      "pro": {
+        "unlimited": true,
+        "exports": true,
+        "mass_scan_optional": true
+      }
+    },
+    "tuning_note": "Tune to trigger paywall right before value is fully delivered, using blur_click and upgrade_click telemetry."
+  },
+  "metrics": {
+    "engagement_rate": {
+      "er_by_followers": "((likes + comments + shares + saves) / followers) * 100",
+      "err_by_reach_optional": "((likes + comments + shares + saves) / reach) * 100",
+      "er_by_impressions_optional": "((likes + comments + shares + saves) / impressions) * 100",
+      "aggregation": {
+        "window_posts": 12,
+        "default": "median",
+        "by_format_optional": true
+      }
+    },
+    "fit_score": {
+      "components": {
+        "content_relevance": {
+          "weight": 0.55,
+          "method": "keyword_match_or_embedding_similarity",
+          "window_posts": 30
+        },
+        "performance_index": {
+          "weight": 0.35,
+          "method": "percentile_vs_category_and_tier",
+          "uses": "median_er"
+        },
+        "ad_fatigue": {
+          "weight": 0.1,
+          "method": "sponsored_tag_ratio_scaled",
+          "tags": [
+            "#광고",
+            "#협찬"
+          ]
+        }
+      },
+      "grade_by_percentile": {
+        "S": 0.85,
+        "A": 0.65,
+        "B": 0.4,
+        "C": 0.0
+      }
+    },
+    "growth_risk": {
+      "growth_rate_30d": "(followers_end_30d - followers_start_30d) / followers_start_30d",
+      "trend": "linear_regression_on_daily_delta",
+      "risk_flags": [
+        "sudden_spike_zscore",
+        "high_er_variance",
+        "high_sponsored_ratio"
+      ]
+    }
+  },
+  "data_sourcing": {
+    "primary": "apify_instagram_scraper_api",
+    "secondary": "rapidapi_instagram_endpoints",
+    "cache": {
+      "ttl_hours": 24,
+      "table": "InfluencerCache",
+      "strategy": "cache_first"
+    }
+  },
+  "stack": {
+    "workflow": [
+      "figma_cursor_bootstrap",
+      "nextjs_tailwind_shadcn",
+      "supabase",
+      "vercel"
+    ],
+    "frontend": "nextjs14_app_router_typescript",
+    "ui": [
+      "tailwindcss",
+      "shadcn_ui"
+    ],
+    "backend": "supabase",
+    "deploy": "vercel"
+  },
+  "payment": {
+    "provider": "creem",
+    "auth": {
+      "header": "x-api-key",
+      "env": "CREEM_API_KEY"
+    },
+    "base_urls": {
+      "prod": "https://api.creem.io",
+      "test": "https://test-api.creem.io"
+    },
+    "checkout_endpoint": "/v1/checkouts",
+    "webhook": {
+      "endpoint_path": "/api/webhook/creem",
+      "signature_header": "creem-signature",
+      "signature_algo": "hmac-sha256",
+      "env_secret": "CREEM_WEBHOOK_SECRET",
+      "recommended_nextjs_adapter": "@creem_io/nextjs",
+      "high_level_callbacks": [
+        "onGrantAccess",
+        "onRevokeAccess",
+        "onCheckoutCompleted"
+      ],
+      "event_types_minimum": [
+        "checkout.completed",
+        "subscription.trialing",
+        "subscription.paused",
+        "subscription.expired"
+      ],
+      "notes": [
+        "Respond HTTP 200 to acknowledge delivery; otherwise Creem retries with exponential backoff.",
+        "Use timing-safe signature comparison."
+      ]
+    },
+    "recommended_nextjs_adapter": "@creem_io/nextjs",
+    "post_payment_actions": [
+      "grant_entitlement_or_plan",
+      "issue_download_token_if_export"
+    ],
+    "checkout": {
+      "create_endpoint": "/v1/checkouts",
+      "retrieve_endpoint": "/v1/checkouts?checkout_id={id}",
+      "required_fields": [
+        "product_id"
+      ],
+      "optional_fields": [
+        "request_id",
+        "units",
+        "discount_code",
+        "customer",
+        "success_url",
+        "metadata",
+        "custom_fields"
+      ],
+      "success_url_query_params": [
+        "checkout_id",
+        "order_id",
+        "customer_id",
+        "subscription_id",
+        "product_id",
+        "request_id",
+        "signature"
+      ],
+      "note": "Use webhooks for production-grade entitlement. Success URL is for UX only."
+    },
+    "products": {
+      "pro_monthly": {
+        "billing_type": "recurring",
+        "period": "every-month",
+        "price_usd": 14.99
+      }
+    }
+  },
+  "database": {
+    "tables_minimum": {
+      "User": [
+        "id",
+        "email",
+        "plan_level",
+        "plan_expires_at",
+        "search_quota_daily",
+        "quota_reset_at",
+        "creem_customer_id",
+        "creem_subscription_id"
+      ],
+      "InfluencerCache": [
+        "username",
+        "profile_data_json",
+        "last_updated_at"
+      ],
+      "CampaignList": [
+        "user_id",
+        "list_name",
+        "influencer_ids_array"
+      ]
+    },
+    "recommended_additional": {
+      "PaymentTransaction": [
+        "id",
+        "user_id",
+        "provider",
+        "status",
+        "amount",
+        "currency",
+        "provider_tx_id",
+        "created_at"
+      ]
+    }
+  },
+  "mass_scan": {
+    "status": "excluded_in_mvp_v8"
+  },
+  "analytics_events": [
+    "View_Result_Page",
+    "Interaction_Blur_Section"
+  ],
+  "mvp_build_order": [
+    "figma_cursor_bootstrap",
+    "scaffold_nextjs14_ts_tailwind_shadcn",
+    "layout_3col_core_routes",
+    "supabase_auth_user_table",
+    "influencer_cache_and_fetch_adapters",
+    "metrics_functions_v2_and_tests",
+    "paywall_quota_value_moment",
+    "lists_and_limits",
+    "payment_provider_adapter_kream",
+    "optional_export_minimal",
+    "optional_mass_scan_with_safety",
+    "analytics_events",
+    "vercel_deploy_and_docs"
+  ],
+  "open_questions": [
+    "Creem: update/create Pro monthly product at $14.99 and provide product_id (test/prod).",
+    "Confirm where to cache profile avatars and post thumbnails in Supabase Storage (bucket + public/signed strategy).",
+    "Confirm whether post thumbnails are available in data source; if not, fallback to avatar-only PDF.",
+    "Brand dictionary: define minimal schema (brand_id, brand_name, category, handles, hashtags).",
+    "Confirm how to derive post thumbnails for brand top-posts grid; fallback to avatar-only if unavailable."
+  ],
+  "meta": {
+    "name": "Infzpop Spec",
+    "version": "v4",
+    "generated_at": "2026-02-09",
+    "notes": "Updated with Creem llms docs (checkout success_url params, webhook signature, subscription event handling)."
+  },
+  "version": "v11_0214",
+  "pricing": {
+    "mvp_sku_count": 1,
+    "subscription": {
+      "name": "Pro",
+      "billing_type": "recurring",
+      "period": "monthly_only",
+      "price_usd": 14.99,
+      "limits": {
+        "csv_exports_per_month": 30,
+        "pdf_exports_per_month": 10,
+        "lists_limit": 10,
+        "list_max_items": 100
+      }
+    }
+  },
+  "access_control": {
+    "guest": {
+      "can_view_ranking": true,
+      "can_view_profile_snapshot": true,
+      "can_expand_profile_details": false,
+      "can_export": false,
+      "can_view_brands": true,
+      "can_view_brand_snapshot": true,
+      "can_expand_brand_details": false
+    },
+    "member": {
+      "can_expand_profile_details": true,
+      "can_export": false,
+      "export_cta": "subscribe_modal",
+      "advanced_details_locked": true,
+      "advanced_unlock_cta": "subscribe_modal",
+      "can_view_brands": true,
+      "can_expand_brand_details": true,
+      "brand_advanced_locked": true,
+      "can_export_brand": false
+    },
+    "pro": {
+      "can_expand_profile_details": true,
+      "can_export": true,
+      "export_formats": [
+        "csv",
+        "pdf"
+      ],
+      "advanced_details_locked": false,
+      "can_expand_brand_details": true,
+      "brand_advanced_locked": false,
+      "can_export_brand": true
+    }
+  },
+  "routes": {
+    "landing": "/",
+    "ranking": "/ranking",
+    "profile": "/p/[id]",
+    "billing_success": "/billing/success",
+    "billing_cancel": "/billing/cancel",
+    "brands": "/brands",
+    "brand_profile": "/b/[id]"
+  },
+  "export": {
+    "scope": "single_profile",
+    "endpoints": {
+      "export_profile": "/api/export/profile/{profileId}?format=csv|pdf",
+      "export_brand": "/api/export/brand/{brandId}?format=csv|pdf"
+    },
+    "csv": {
+      "columns_v1": [
+        "platform",
+        "handle",
+        "profile_url",
+        "category",
+        "followers",
+        "avg_likes_10",
+        "avg_comments_10",
+        "er_followers",
+        "growth_30d",
+        "fit_score",
+        "risk_flags",
+        "last_updated_at"
+      ]
+    },
+    "pdf": {
+      "mode": "rich_template_fixed",
+      "pages_target": "2-3",
+      "includes_images": true,
+      "image_caching": "cache_to_supabase_storage_on_first_view",
+      "sections": [
+        "header_with_avatar",
+        "kpi_cards",
+        "ranking_context",
+        "top_posts_grid",
+        "notes_tags",
+        "disclaimer"
+      ],
+      "generator": "@react-pdf/renderer",
+      "execution": "server_route_handler",
+      "runtime": "nodejs",
+      "image_handling": {
+        "cache_to_supabase_storage": true,
+        "use_cached_urls": true,
+        "optional_embed_base64": false
+      }
+    },
+    "quotas": {
+      "csv_per_month": 30,
+      "pdf_per_month": 10
+    },
+    "brand_csv": {
+      "columns_v1": [
+        "brand_id",
+        "brand_name",
+        "category",
+        "mentions_7d",
+        "mentions_14d",
+        "mentions_30d",
+        "unique_creators_7d",
+        "engagement_weighted_score_7d",
+        "rising_score_7d",
+        "top_creators",
+        "top_posts",
+        "last_updated_at"
+      ],
+      "notes": "top_creators and top_posts can be JSON-stringified summaries in CSV v1."
+    },
+    "brand_pdf": {
+      "mode": "rich_template_fixed",
+      "pages_target": "2-3",
+      "includes_images": true,
+      "sections": [
+        "header_logo_or_hero",
+        "kpi_cards",
+        "trend_panel",
+        "top_creators_table",
+        "top_posts_grid",
+        "disclaimer"
+      ],
+      "generator": "@react-pdf/renderer",
+      "execution": "server_route_handler"
+    }
+  },
+  "profile_details": {
+    "sections": {
+      "snapshot_public": {
+        "visible_to": [
+          "guest",
+          "member",
+          "pro"
+        ]
+      },
+      "details_base": {
+        "visible_to": [
+          "member",
+          "pro"
+        ]
+      },
+      "details_advanced_blurred": {
+        "visible_to": [
+          "member",
+          "pro"
+        ],
+        "locked_for": [
+          "member"
+        ],
+        "unlock_for": [
+          "pro"
+        ]
+      }
+    },
+    "advanced_items": [
+      "quality_score_pack",
+      "category_benchmarks_percentile",
+      "brand_safety_risk_breakdown",
+      "sponsored_post_density_estimate",
+      "trend_panel_30_90d",
+      "fit_score_explanations",
+      "lookalike_suggestions",
+      "campaign_usage_guidance"
+    ],
+    "privacy_note": "Do not collect or display non-public personal contact info. Show only publicly available profile data."
+  },
+  "brand_insight": {
+    "landing_section_name": "Brand Insight",
+    "enabled": true,
+    "ranking": {
+      "sort_options": [
+        "mentions",
+        "unique_creators",
+        "engagement_weighted",
+        "rising"
+      ],
+      "filter_options": [
+        "category"
+      ],
+      "top_n_default": 20
+    },
+    "rising": {
+      "window_days": 7,
+      "compare_to_previous_window": true,
+      "top_n_default": 10
+    },
+    "mvp_lite_extraction": {
+      "signals": [
+        "caption_at_mentions",
+        "hashtag_dictionary_map"
+      ],
+      "notes": "Start with dictionary mapping of @handle and #tag to brand_id; avoid heavy NLP in MVP."
+    }
+  },
+  "brand_details": {
+    "sections": {
+      "snapshot_public": {
+        "visible_to": [
+          "guest",
+          "member",
+          "pro"
+        ]
+      },
+      "details_base": {
+        "visible_to": [
+          "member",
+          "pro"
+        ]
+      },
+      "details_advanced_blurred": {
+        "visible_to": [
+          "member",
+          "pro"
+        ],
+        "locked_for": [
+          "member"
+        ],
+        "unlock_for": [
+          "pro"
+        ]
+      }
+    },
+    "advanced_items": [
+      "weighted_brand_score_with_reason",
+      "creator_mix_top10_and_distribution",
+      "sponsored_density_estimate",
+      "trend_panel_7_14_30d",
+      "top_posts_grid_6_12",
+      "category_benchmark_percentile",
+      "competitive_set_suggestions"
+    ]
+  }
+}
