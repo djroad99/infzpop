@@ -1,8 +1,14 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Infzpop
+
+B2B 인플루언서/브랜드 분석 서비스. [Next.js](https://nextjs.org) 14 (App Router) 기반.
+
+## 실행 방법 (Next.js)
+
+환경 변수: `.env.local.example`을 참고해 `.env.local`을 만들고 Supabase·Creem 등 키를 채운 뒤 실행합니다. 자세한 설정은 [docs/DEMO_SETUP.md](docs/DEMO_SETUP.md)를 참고하세요.
 
 ## Getting Started
 
-First, run the development server:
+개발 서버 실행:
 
 ```bash
 npm run dev
